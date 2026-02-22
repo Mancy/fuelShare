@@ -108,6 +108,17 @@ try {
     console.error("Migration failed:", err);
 }
 
+// Migration: Add note column to trips table
+try {
+    const tripsInfo = db.prepare("PRAGMA table_info(trips)").all();
+    const hasNote = tripsInfo.some(col => col.name === 'note');
+    if (!hasNote) {
+        db.prepare("ALTER TABLE trips ADD COLUMN note TEXT").run();
+        console.log("Migrated: Added note column to trips table.");
+    }
+} catch (err) {
+    console.error("Trips note migration failed:", err);
+}
 
 // --- Email Service ---
 const sendEmail = async (to, subject, text, html) => {
@@ -337,7 +348,8 @@ app.get('/api/drivers/:driverId/trips', (req, res) => {
             id,
             distance_km,
             avg_consumption,
-            timestamp
+            timestamp,
+            note
         FROM trips 
         WHERE driver_id = ?
         ORDER BY id DESC
@@ -533,21 +545,22 @@ app.get('/api/trips', (req, res) => {
 });
 
 app.post('/api/trips', (req, res) => {
-    const { driver_id, distance_km, avg_consumption, date } = req.body;
+    const { driver_id, distance_km, avg_consumption, date, note } = req.body;
     if (!driver_id || !distance_km) return res.status(400).json({ error: 'Missing fields' });
 
     // Use provided consumption or fallback to default
     const consumptionVal = avg_consumption ? parseFloat(avg_consumption) : parseFloat(getConfig('avg_consumption', '10'));
     const lastPrice = getLastFuelPrice();
     const timestamp = date || new Date().toISOString();
+    const noteVal = (note != null && String(note).trim() !== '') ? String(note).trim() : null;
 
     // Cost = (Distance / 100) * AvgConsumption * Price
     const calculated_cost = (distance_km / 100) * consumptionVal * lastPrice;
 
     const result = db.prepare(`
-    INSERT INTO trips (driver_id, distance_km, avg_consumption, calculated_cost, timestamp) 
-    VALUES (?, ?, ?, ?, ?)
-  `).run(driver_id, distance_km, consumptionVal, calculated_cost, timestamp);
+    INSERT INTO trips (driver_id, distance_km, avg_consumption, calculated_cost, timestamp, note) 
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(driver_id, distance_km, consumptionVal, calculated_cost, timestamp, noteVal);
 
     // Increment car meter by distance
     const currentMeter = parseFloat(getConfig('car_meter', '0'));

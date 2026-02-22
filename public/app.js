@@ -1,14 +1,89 @@
 const APP_CURRENCY_DEFAULT = 'USD';
 let APP_CURRENCY = APP_CURRENCY_DEFAULT;
 
+// Last submitted form values (session-only, for prefill)
+let lastSubmitted = { trip: null, fuel: null, tollsTopup: null, tollsUse: null, pay: null };
+
+const FORM_FIELDS = {
+    trip: ['trip-driver', 'trip-distance', 'trip-current-read', 'trip-consumption', 'trip-date', 'trip-time', 'trip-note'],
+    fuel: ['fuel-driver', 'fuel-amount', 'fuel-price', 'fuel-liters', 'fuel-date', 'fuel-time'],
+    tollsUse: ['tolls-use-driver', 'tolls-use-amount', 'tolls-use-desc', 'tolls-use-date', 'tolls-use-time'],
+    tollsTopup: ['tolls-topup-driver', 'tolls-topup-amount', 'tolls-topup-date', 'tolls-topup-time'],
+    pay: ['pay-payer', 'pay-payee', 'pay-amount', 'pay-date', 'pay-time']
+};
+
+const SECTION_TO_FORM_KEY = {
+    'section-trip': 'trip',
+    'section-tolls-use': 'tollsUse',
+    'section-fuel': 'fuel',
+    'section-tolls-topup': 'tollsTopup',
+    'section-pay': 'pay'
+};
+
+function setDefaultDateTimes() {
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10);
+    const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    ['trip', 'tolls-use', 'fuel', 'tolls-topup', 'pay'].forEach(prefix => {
+        const dateEl = document.getElementById(prefix + '-date');
+        const timeEl = document.getElementById(prefix + '-time');
+        if (dateEl) dateEl.value = dateStr;
+        if (timeEl) timeEl.value = timeStr;
+    });
+}
+
+function getFormSnapshot(formKey) {
+    const ids = FORM_FIELDS[formKey];
+    if (!ids) return null;
+    const snap = {};
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.multiple && el.tagName === 'SELECT') {
+            snap[id] = Array.from(el.selectedOptions).map(o => o.value).filter(Boolean);
+        } else {
+            snap[id] = el.value || '';
+        }
+    });
+    return snap;
+}
+
+function setFormFromSnapshot(formKey, snapshot) {
+    if (!snapshot) return;
+    const ids = FORM_FIELDS[formKey];
+    if (!ids) return;
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const val = snapshot[id];
+        if (el.multiple && el.tagName === 'SELECT' && Array.isArray(val)) {
+            Array.from(el.options).forEach(opt => {
+                opt.selected = val.includes(opt.value);
+            });
+        } else if (val !== undefined && val !== null) {
+            el.value = val;
+        }
+    });
+}
+
+function prefillFormForSection(sectionId) {
+    const formKey = SECTION_TO_FORM_KEY[sectionId];
+    if (!formKey || !lastSubmitted[formKey]) return;
+    setFormFromSnapshot(formKey, lastSubmitted[formKey]);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
+    setDefaultDateTimes();
 
-    fetchSummary();
-    fetchDrivers();
-    fetchConfig();
-    fetchFuel();
-    fetchTolls();
+    (async function init() {
+        await fetchConfig();
+        fetchSummary();
+        await fetchDrivers();
+        fetchFuel();
+        fetchTolls();
+        prefillFormForSection(document.querySelector('.form-section.active')?.id || 'section-trip');
+    })();
 
     // Navigation Tabs
     const tabs = document.querySelectorAll('.nav-tab');
@@ -27,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetSection = document.getElementById(targetId);
             targetSection.classList.remove('hidden');
             targetSection.classList.add('active');
+            prefillFormForSection(targetId);
         });
     });
 
@@ -190,15 +266,24 @@ async function fetchDrivers() {
 
     selects.forEach(id => {
         const sel = document.getElementById(id);
-        const currentVal = sel.value;
-        sel.innerHTML = '<option value="">Select Driver</option>';
+        const currentVals = sel.multiple
+            ? Array.from(sel.selectedOptions).map(o => o.value).filter(Boolean)
+            : (sel.value ? [sel.value] : []);
+        sel.innerHTML = sel.multiple ? '' : '<option value="">Select Driver</option>';
         drivers.forEach(d => {
             const opt = document.createElement('option');
             opt.value = d.id;
             opt.textContent = d.name;
             sel.appendChild(opt);
         });
-        if (currentVal) sel.value = currentVal;
+        if (sel.multiple && currentVals.length) {
+            currentVals.forEach(v => {
+                const opt = sel.querySelector(`option[value="${v}"]`);
+                if (opt) opt.selected = true;
+            });
+        } else if (!sel.multiple && currentVals[0]) {
+            sel.value = currentVals[0];
+        }
     });
 }
 
@@ -219,11 +304,9 @@ async function fetchConfig() {
     document.getElementById('config-smtp-user').value = data.smtp_user || '';
     document.getElementById('config-smtp-pass').value = ''; // Always clear password field
 
-    if (data.currency) {
-        APP_CURRENCY = data.currency;
-        document.getElementById('config-currency').value = data.currency;
-        document.querySelectorAll('.currency-label').forEach(el => el.textContent = `(${APP_CURRENCY})`);
-    }
+    APP_CURRENCY = data.currency || APP_CURRENCY_DEFAULT;
+    document.getElementById('config-currency').value = data.currency || '';
+    document.querySelectorAll('.currency-label').forEach(el => el.textContent = `(${APP_CURRENCY})`);
 }
 
 async function handleConfig(e) {
@@ -338,17 +421,39 @@ async function fetchReports() {
 
 async function handleAddTrip(e) {
     e.preventDefault();
-    const driver_id = document.getElementById('trip-driver').value;
-    const distance_km = document.getElementById('trip-distance').value;
+    const driverIds = Array.from(document.getElementById('trip-driver').selectedOptions).map(o => o.value).filter(Boolean);
+    if (!driverIds.length) return alert('Select at least one driver.');
+
+    const distanceVal = (document.getElementById('trip-distance').value || '').trim();
+    const currentReadVal = (document.getElementById('trip-current-read').value || '').trim();
+    if (!distanceVal && !currentReadVal) return alert('Please enter either Distance or Current Read.');
+
+    let totalDistance;
+    if (distanceVal) {
+        totalDistance = parseFloat(distanceVal);
+        if (isNaN(totalDistance)) return alert('Invalid distance.');
+    } else {
+        const carMeter = parseFloat(document.getElementById('config-car-meter').value) || 0;
+        const currentRead = parseFloat(currentReadVal);
+        if (isNaN(currentRead)) return alert('Invalid current read.');
+        totalDistance = currentRead - carMeter;
+        if (totalDistance < 0) return alert(`Current Read must be greater than the car meter (${carMeter} km).`);
+    }
+
     const avg_consumption = document.getElementById('trip-consumption').value;
     const date = getTimestamp('trip');
+    const note = (document.getElementById('trip-note').value || '').trim();
+    const distancePerDriver = totalDistance / driverIds.length;
 
-    const success = await post('/api/trips', { driver_id, distance_km, avg_consumption, date });
-    if (success) {
-        e.target.reset();
-        fetchConfig();
-        fetchSummary();
-    }
+    const results = await Promise.all(driverIds.map(id =>
+        post('/api/trips', { driver_id: id, distance_km: distancePerDriver, avg_consumption, date, note: note || undefined })
+    ));
+    if (!results.every(Boolean)) return;
+
+    lastSubmitted.trip = getFormSnapshot('trip');
+    e.target.reset();
+    fetchConfig();
+    fetchSummary();
 }
 
 async function handleAddFuel(e) {
@@ -365,6 +470,7 @@ async function handleAddFuel(e) {
 
     const success = await post('/api/fuel', { driver_id, amount_paid, price_per_liter, liters, date });
     if (success) {
+        lastSubmitted.fuel = getFormSnapshot('fuel');
         e.target.reset();
         fetchSummary();
         fetchFuel();
@@ -379,6 +485,7 @@ async function handleTollsTopup(e) {
 
     const success = await post('/api/tolls/topup', { driver_id, amount, date });
     if (success) {
+        lastSubmitted.tollsTopup = getFormSnapshot('tollsTopup');
         e.target.reset();
         fetchSummary();
     }
@@ -393,6 +500,7 @@ async function handleTollsUsage(e) {
 
     const success = await post('/api/tolls/usage', { driver_id, amount, description, date });
     if (success) {
+        lastSubmitted.tollsUse = getFormSnapshot('tollsUse');
         e.target.reset();
         fetchSummary();
     }
@@ -409,6 +517,7 @@ async function handlePayment(e) {
 
     const success = await post('/api/payments', { payer_id, payee_id, amount, date });
     if (success) {
+        lastSubmitted.pay = getFormSnapshot('pay');
         e.target.reset();
         fetchSummary();
     }

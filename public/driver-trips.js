@@ -197,6 +197,13 @@ function renderTrips(trips) {
     tableBody.innerHTML = '';
     cardsContainer.innerHTML = '';
 
+    function escapeHtml(s) {
+        if (!s) return '';
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+    }
+
     trips.forEach(trip => {
         const date = new Date(trip.timestamp);
         const formattedDate = date.toLocaleDateString();
@@ -205,7 +212,7 @@ function renderTrips(trips) {
         // Table row (desktop)
         const row = document.createElement('tr');
         row.innerHTML = `
-            <td>${formattedDate}<br><small style="color: var(--text-secondary);">${formattedTime}</small></td>
+            <td>${formattedDate}<br><small style="color: var(--text-secondary);">${formattedTime}</small>${trip.note ? `<br><small style="color: var(--text-secondary);">${escapeHtml(trip.note)}</small>` : ''}</td>
             <td>${parseFloat(trip.distance_km).toFixed(1)} km</td>
             <td>${parseFloat(trip.avg_consumption).toFixed(2)} L/100km</td>
             <td>${parseFloat(trip.liters_used).toFixed(2)} L</td>
@@ -242,6 +249,10 @@ function renderTrips(trips) {
             <div class="trip-card-row">
                 <span class="trip-card-label">Cost</span>
                 <span class="trip-card-value" style="color: var(--accent-green); font-size: 1.1rem;">${parseFloat(trip.cost).toFixed(2)} ${APP_CURRENCY}</span>
+            </div>
+            <div class="trip-card-row">
+                <span class="trip-card-label">Note</span>
+                <span class="trip-card-value">${escapeHtml(trip.note)}</span>
             </div>
             <div style="text-align:right; margin-top:10px;">
                 <button class="btn-delete-row" onclick="deleteTrip(${trip.id})">Delete Trip</button>

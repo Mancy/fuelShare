@@ -72,12 +72,18 @@
                     <h3>New Trip</h3>
                     <form id="trip-form">
                         <div class="form-group">
-                            <label>Driver</label>
-                            <select id="trip-driver" required></select>
+                            <label>Driver(s)</label>
+                            <select id="trip-driver" multiple size="4" title="Hold Ctrl/Cmd to select multiple"></select>
+                            <small style="color:var(--text-secondary);">Hold Ctrl/Cmd to select multiple drivers. Distance is split equally.</small>
                         </div>
                         <div class="form-group">
                             <label>Distance (km)</label>
-                            <input type="number" step="0.1" id="trip-distance" required>
+                            <input type="number" step="0.1" id="trip-distance" placeholder="Or use Current Read below">
+                        </div>
+                        <div class="form-group">
+                            <label>Current Read (km)</label>
+                            <input type="number" step="0.1" id="trip-current-read" placeholder="Odometer now — distance = current read − car meter">
+                            <small style="color:var(--text-secondary);">Fill either Distance or Current Read.</small>
                         </div>
                         <div class="form-group">
                             <label>Avg Consumption (L/100km)</label>
@@ -89,6 +95,10 @@
                                 <input type="date" id="trip-date">
                                 <input type="time" id="trip-time">
                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Note (optional)</label>
+                            <input type="text" id="trip-note" placeholder="Comment about the trip">
                         </div>
                         <button type="submit" class="btn-primary">Record Trip</button>
                     </form>
