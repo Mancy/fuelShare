@@ -1,0 +1,24 @@
+# Database and runtime data (contains fuel.db and app config e.g. SMTP)
+data/
+
+# Environment and secrets (do not commit)
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# IDE
+.idea/
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs and misc
+*.log
+npm-debug.log*
+.npm

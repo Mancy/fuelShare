@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuel Meter</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Simple table style for reports */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: #f4f4f4;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-content">
+                <h1>Fuel Meter</h1>
+                <div style="display:flex; gap:10px;">
+                    <button id="btn-reports" class="btn-icon" title="Reports">📊</button>
+                    <button id="btn-settings" class="btn-icon" title="Settings">⚙️</button>
+                    <button id="btn-logout" class="btn-icon" title="Logout">🚪</button>
+                </div>
+            </div>
+            <div class="stats-row">
+                <div id="fuel-price-display" class="stat-pill">Price: Loading...</div>
+                <div id="tolls-balance-display" class="stat-pill">Tolls: Loading...</div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="card">
+                <h2>Balance Summary</h2>
+                <div id="balance-grid" class="grid-container">
+                    <!-- Balances injected here -->
+                </div>
+            </section>
+
+            <!-- Main Navigation -->
+            <nav id="main-nav" class="nav-tabs">
+                <button class="nav-tab active" data-target="section-trip">New Trip</button>
+                <button class="nav-tab" data-target="section-tolls-use">Record Usage</button>
+                <button class="nav-tab" data-target="section-fuel">Add Fuel</button>
+                <button class="nav-tab" data-target="section-tolls-topup">Top-up Tolls</button>
+                <button class="nav-tab" data-target="section-pay">Settle Debt</button>
+            </nav>
+
+            <!-- Actions Grid -->
+            <!-- Forms Container -->
+            <div id="forms-container">
+                <!-- Add Trip -->
+                <section id="section-trip" class="form-section active">
+                    <h3>New Trip</h3>
+                    <form id="trip-form">
+                        <div class="form-group">
+                            <label>Driver</label>
+                            <select id="trip-driver" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Distance (km)</label>
+                            <input type="number" step="0.1" id="trip-distance" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Avg Consumption (L/100km)</label>
+                            <input type="number" step="0.1" id="trip-consumption" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date (Optional Time)</label>
+                            <div style="display:flex; gap:10px;">
+                                <input type="date" id="trip-date">
+                                <input type="time" id="trip-time">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">Record Trip</button>
+                    </form>
+                </section>
+
+                <!-- Record Toll Usage -->
+                <section id="section-tolls-use" class="form-section hidden">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                        <h3 style="margin:0;">Record Toll Usage</h3>
+                        <a href="tolls-list.html" style="font-size:0.9rem; color:var(--accent-blue);">View History</a>
+                    </div>
+                    <form id="tolls-use-form">
+                        <div class="form-group">
+                            <label>Driver</label>
+                            <select id="tolls-use-driver" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount <span class="currency-label">($)</span></label>
+                            <input type="number" step="0.01" id="tolls-use-amount" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <input type="text" id="tolls-use-desc" placeholder="e.g. Bridge Toll">
+                        </div>
+                        <div class="form-group">
+                            <label>Date (Optional Time)</label>
+                            <div style="display:flex; gap:10px;">
+                                <input type="date" id="tolls-use-date">
+                                <input type="time" id="tolls-use-time">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">Record Usage</button>
+                    </form>
+                </section>
+
+                <!-- Add Fuel -->
+                <section id="section-fuel" class="form-section hidden">
+                    <h3>Add Fuel</h3>
+                    <form id="fuel-form">
+                        <div class="form-group">
+                            <label>Driver</label>
+                            <select id="fuel-driver" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount Paid <span class="currency-label">($)</span></label>
+                            <input type="number" step="0.01" id="fuel-amount" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Price <span class="currency-label">($)</span>/L</label>
+                            <input type="number" step="0.001" id="fuel-price" placeholder="Auto-calc if Liters empty">
+                        </div>
+                        <div class="form-group">
+                            <label>Liters</label>
+                            <input type="number" step="0.01" id="fuel-liters" placeholder="Auto-calc if Price empty">
+                        </div>
+                        <div class="form-group">
+                            <label>Date (Optional Time)</label>
+                            <div style="display:flex; gap:10px;">
+                                <input type="date" id="fuel-date">
+                                <input type="time" id="fuel-time">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-secondary">Fuel Up</button>
+                    </form>
+                </section>
+
+                <!-- Top-up Tolls -->
+                <section id="section-tolls-topup" class="form-section hidden">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                        <h3 style="margin:0;">Top-up Tolls Card</h3>
+                        <a href="tolls-list.html#topups" style="font-size:0.9rem; color:var(--accent-blue);">View
+                            History</a>
+                    </div>
+                    <form id="tolls-topup-form">
+                        <div class="form-group">
+                            <label>Driver (Payer)</label>
+                            <select id="tolls-topup-driver" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount <span class="currency-label">($)</span></label>
+                            <input type="number" step="0.01" id="tolls-topup-amount" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date (Optional Time)</label>
+                            <div style="display:flex; gap:10px;">
+                                <input type="date" id="tolls-topup-date">
+                                <input type="time" id="tolls-topup-time">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-secondary">Top-up Tolls</button>
+                    </form>
+                </section>
+
+                <!-- Settle Debt -->
+                <section id="section-pay" class="form-section hidden">
+                    <h3>Settle Debt (Cash)</h3>
+                    <form id="payment-form">
+                        <div class="form-group">
+                            <label>Payer</label>
+                            <select id="pay-payer" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Payee</label>
+                            <select id="pay-payee" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount <span class="currency-label">($)</span></label>
+                            <input type="number" step="0.01" id="pay-amount" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date (Optional Time)</label>
+                            <div style="display:flex; gap:10px;">
+                                <input type="date" id="pay-date">
+                                <input type="time" id="pay-time">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-accent">Pay Cash</button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Settings View (Modal Popup) -->
+            <div id="settings-view" class="hidden settings-modal">
+                <div class="settings-content">
+                    <button id="btn-close-settings" class="btn-secondary" style="margin-bottom: 20px;">Close
+                        Settings</button>
+
+                    <section class="card">
+                        <h3>Configuration</h3>
+                        <form id="config-form">
+                            <div class="form-group">
+                                <label>Currency Code (3 chars)</label>
+                                <input type="text" id="config-currency" placeholder="e.g. USD, EUR" maxlength="3"
+                                    style="text-transform: uppercase;">
+                            </div>
+                            <div class="form-group">
+                                <label>Default Avg Consumption (L/100km)</label>
+                                <input type="number" step="0.1" id="config-consumption" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Car Meter (km)</label>
+                                <input type="number" step="0.1" id="config-car-meter">
+                            </div>
+
+                            <!-- SMTP Settings -->
+                            <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
+                            <h4>Email Configuration (SMTP)</h4>
+                            <div class="form-group">
+                                <label>SMTP Host</label>
+                                <input type="text" id="config-smtp-host" placeholder="smtp.example.com">
+                            </div>
+                            <div class="form-group">
+                                <label>SMTP Port</label>
+                                <input type="number" id="config-smtp-port" placeholder="587">
+                            </div>
+                            <div class="form-group">
+                                <label>SMTP User</label>
+                                <input type="text" id="config-smtp-user" placeholder="user@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label>SMTP Password</label>
+                                <input type="password" id="config-smtp-pass"
+                                    placeholder="Leave blank to keep unchanged">
+                            </div>
+                            <div class="form-group" style="display:flex; gap:10px; align-items:center;">
+                                <button type="button" id="btn-test-smtp" class="btn-secondary"
+                                    style="white-space:nowrap;">Test SMTP</button>
+                                <span id="smtp-test-result" style="font-size:0.85rem;"></span>
+                            </div>
+
+                            <button type="submit" class="btn-primary">Save Settings</button>
+                        </form>
+                    </section>
+
+                    <section class="card">
+                        <h3>Add Driver</h3>
+                        <form id="driver-form">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" id="new-driver-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email (for Login)</label>
+                                <input type="email" id="new-driver-email" placeholder="Required for app access">
+                            </div>
+                            <button type="submit" class="btn-primary">Add Driver</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Reports View (Modal Popup) -->
+            <div id="reports-view" class="hidden settings-modal">
+                <div class="settings-content" style="max-width: 600px;">
+                    <button id="btn-close-reports" class="btn-secondary" style="margin-bottom: 20px;">Close
+                        Reports</button>
+
+                    <section class="card">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h3>Monthly Report</h3>
+                            <button id="btn-email-report" class="btn-primary"
+                                style="padding: 5px 10px; font-size: 0.8rem;">Email Me</button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table id="reports-table">
+                                <thead>
+                                    <tr>
+                                        <th>Driver</th>
+                                        <th>Fuel Paid</th>
+                                        <th>Trip Cost</th>
+                                        <th>Dist (km)</th>
+                                        <th>Tolls</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Reports injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+
+</html>

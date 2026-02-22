@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Trips - Fuel Meter</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        .trips-header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--card-bg);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .trips-header h1 {
+            margin: 0;
+            color: var(--accent-blue);
+        }
+
+        .btn-danger {
+            background-color: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-delete-row {
+            background: none;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .btn-delete-row:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .trips-stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .trips-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+
+        .trips-table th {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .trips-table td {
+            padding: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .trips-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .trip-card {
+            display: none;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .trip-card-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .trip-card-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .trip-card-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .trip-card-value {
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .trips-table {
+                display: none;
+            }
+
+            .trip-card {
+                display: block;
+            }
+
+            .trips-stats {
+                flex-direction: column;
+            }
+
+            .stat-box {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <h1>🚗 Fuel Meter</h1>
+        </header>
+
+        <main>
+            <div class="trips-header">
+                <div class="header-top">
+                    <h1 id="driver-name">Loading...</h1>
+                    <button class="btn-danger" id="btn-delete-driver" style="display:none;">Delete Driver</button>
+                </div>
+                <div class="trips-stats">
+                    <div class="stat-box">
+                        <div class="stat-label">Total Trips</div>
+                        <div class="stat-value" id="total-trips">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Total Distance</div>
+                        <div class="stat-value" id="total-distance">0 km</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Total Cost</div>
+                        <div class="stat-value" id="total-cost">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Avg Consumption</div>
+                        <div class="stat-value" id="avg-consumption">0 L/100km</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loading" class="loading">
+                <div>Loading trips...</div>
+            </div>
+
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">📭</div>
+                <h3>No Trips Yet</h3>
+                <p>This driver hasn't recorded any trips.</p>
+            </div>
+
+            <div id="trips-container" style="display: none;">
+                <!-- Desktop Table -->
+                <table class="trips-table">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Distance</th>
+                            <th>Consumption</th>
+                            <th>Liters Used</th>
+                            <th>Price/L</th>
+                            <th>Cost</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trips-table-body">
+                        <!-- Rows inserted here -->
+                    </tbody>
+                </table>
+
+                <!-- Mobile Cards -->
+                <div id="trips-cards">
+                    <!-- Cards inserted here -->
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="driver-trips.js"></script>
+</body>
+
+</html>

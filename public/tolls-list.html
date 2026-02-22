@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tolls Top-ups - Fuel Meter</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Reusing styles from fuel-list for consistency -->
+    <style>
+        .page-header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--card-bg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+
+        .data-table th {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .data-table td {
+            padding: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .data-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .mobile-card {
+            display: none;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 3px solid var(--accent-orange);
+        }
+
+        .mobile-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .label {
+            color: var(--text-secondary);
+        }
+
+        .value {
+            font-weight: 600;
+        }
+
+        .btn-delete {
+            background: none;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .data-table {
+                display: none;
+            }
+
+            .mobile-card {
+                display: block;
+            }
+        }
+    </style>
+    </style>
+    <style>
+        /* New Styles for Tabs and Pagination */
+        .nav-tab {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-tab.active {
+            background: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .pagination-controls button {
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .pagination-controls button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-controls span {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        select {
+            padding: 5px;
+            border-radius: 4px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+
+<body>
+    <div class="app-container">
+        <header>
+            <h1>🛣️ Tolls History</h1>
+        </header>
+
+        <main>
+            <div class="page-header">
+                <h2>Tolls Activity</h2>
+                <a href="/" class="btn-secondary"
+                    style="text-decoration:none; padding:8px 16px; border-radius:6px;">Back to Dashboard</a>
+            </div>
+
+            <div id="loading" style="text-align:center; padding:40px;">Loading...</div>
+            <div id="error" style="text-align:center; padding:20px; color:var(--danger); display:none;"></div>
+
+            <div id="content" style="display:none;">
+
+                <!-- Toggle Views -->
+                <div style="margin-bottom: 20px; display:flex; gap:10px;">
+                    <button class="nav-tab active" id="tab-usage" onclick="switchTab('usage')">Usage History</button>
+                    <button class="nav-tab" id="tab-topups" onclick="switchTab('topups')">Top-up History</button>
+                </div>
+
+                <!-- Usage Section -->
+                <div id="section-usage">
+                    <div class="controls-row">
+                        <select id="usage-limit" onchange="changeLimit('usage')">
+                            <option value="10">10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50" selected>50 per page</option>
+                            <option value="100">100 per page</option>
+                        </select>
+                        <div class="pagination-controls">
+                            <button onclick="changePage('usage', -1)" id="usage-prev" disabled>&lt; Prev</button>
+                            <span id="usage-page-info">Page 1 of 1</span>
+                            <button onclick="changePage('usage', 1)" id="usage-next" disabled>Next &gt;</button>
+                        </div>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Driver</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usage-table-body"></tbody>
+                    </table>
+                    <div id="usage-mobile-list"></div>
+                </div>
+
+                <!-- Topups Section -->
+                <div id="section-topups" style="display:none;">
+                    <div class="controls-row">
+                        <select id="topups-limit" onchange="changeLimit('topups')">
+                            <option value="10">10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50" selected>50 per page</option>
+                            <option value="100">100 per page</option>
+                        </select>
+                        <div class="pagination-controls">
+                            <button onclick="changePage('topups', -1)" id="topups-prev" disabled>&lt; Prev</button>
+                            <span id="topups-page-info">Page 1 of 1</span>
+                            <button onclick="changePage('topups', 1)" id="topups-next" disabled>Next &gt;</button>
+                        </div>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Driver</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topups-table-body"></tbody>
+                    </table>
+                    <div id="topups-mobile-list"></div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+    <script src="tolls-list.js"></script>
+</body>
+
+</html>
