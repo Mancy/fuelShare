@@ -37,6 +37,11 @@ function getFormSnapshot(formKey) {
     if (!ids) return null;
     const snap = {};
     ids.forEach(id => {
+        if (id === 'trip-driver') {
+            const checkboxes = document.querySelectorAll('#trip-driver-list input[name="trip-driver"]:checked');
+            snap[id] = Array.from(checkboxes).map(cb => cb.value).filter(Boolean);
+            return;
+        }
         const el = document.getElementById(id);
         if (!el) return;
         if (el.multiple && el.tagName === 'SELECT') {
@@ -53,9 +58,15 @@ function setFormFromSnapshot(formKey, snapshot) {
     const ids = FORM_FIELDS[formKey];
     if (!ids) return;
     ids.forEach(id => {
+        const val = snapshot[id];
+        if (id === 'trip-driver' && Array.isArray(val)) {
+            document.querySelectorAll('#trip-driver-list input[name="trip-driver"]').forEach(cb => {
+                cb.checked = val.includes(cb.value);
+            });
+            return;
+        }
         const el = document.getElementById(id);
         if (!el) return;
-        const val = snapshot[id];
         if (el.multiple && el.tagName === 'SELECT' && Array.isArray(val)) {
             Array.from(el.options).forEach(opt => {
                 opt.selected = val.includes(opt.value);
@@ -262,28 +273,39 @@ async function fetchDrivers() {
     const res = await authFetch('/api/drivers');
     if (!res) return;
     const drivers = await res.json();
-    const selects = ['trip-driver', 'fuel-driver', 'pay-payer', 'pay-payee', 'tolls-topup-driver', 'tolls-use-driver'];
 
+    // Trip form: checkbox list (mobile-friendly, no Ctrl/Cmd needed)
+    const tripDriverList = document.getElementById('trip-driver-list');
+    if (tripDriverList) {
+        const currentChecked = Array.from(tripDriverList.querySelectorAll('input[name="trip-driver"]:checked')).map(cb => cb.value);
+        tripDriverList.innerHTML = '';
+        drivers.forEach(d => {
+            const label = document.createElement('label');
+            label.className = 'driver-checkbox-item';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.name = 'trip-driver';
+            cb.value = String(d.id);
+            if (currentChecked.includes(String(d.id))) cb.checked = true;
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(d.name));
+            tripDriverList.appendChild(label);
+        });
+    }
+
+    const selects = ['fuel-driver', 'pay-payer', 'pay-payee', 'tolls-topup-driver', 'tolls-use-driver'];
     selects.forEach(id => {
         const sel = document.getElementById(id);
-        const currentVals = sel.multiple
-            ? Array.from(sel.selectedOptions).map(o => o.value).filter(Boolean)
-            : (sel.value ? [sel.value] : []);
-        sel.innerHTML = sel.multiple ? '' : '<option value="">Select Driver</option>';
+        if (!sel) return;
+        const currentVal = sel.value ? [sel.value] : [];
+        sel.innerHTML = '<option value="">Select Driver</option>';
         drivers.forEach(d => {
             const opt = document.createElement('option');
             opt.value = d.id;
             opt.textContent = d.name;
             sel.appendChild(opt);
         });
-        if (sel.multiple && currentVals.length) {
-            currentVals.forEach(v => {
-                const opt = sel.querySelector(`option[value="${v}"]`);
-                if (opt) opt.selected = true;
-            });
-        } else if (!sel.multiple && currentVals[0]) {
-            sel.value = currentVals[0];
-        }
+        if (currentVal[0]) sel.value = currentVal[0];
     });
 }
 
@@ -421,7 +443,7 @@ async function fetchReports() {
 
 async function handleAddTrip(e) {
     e.preventDefault();
-    const driverIds = Array.from(document.getElementById('trip-driver').selectedOptions).map(o => o.value).filter(Boolean);
+    const driverIds = Array.from(document.querySelectorAll('#trip-driver-list input[name="trip-driver"]:checked')).map(cb => cb.value).filter(Boolean);
     if (!driverIds.length) return alert('Select at least one driver.');
 
     const distanceVal = (document.getElementById('trip-distance').value || '').trim();

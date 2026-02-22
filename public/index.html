@@ -73,8 +73,8 @@
                     <form id="trip-form">
                         <div class="form-group">
                             <label>Driver(s)</label>
-                            <select id="trip-driver" multiple size="4" title="Hold Ctrl/Cmd to select multiple"></select>
-                            <small style="color:var(--text-secondary);">Hold Ctrl/Cmd to select multiple drivers. Distance is split equally.</small>
+                            <div id="trip-driver-list" class="driver-checkbox-list" role="group" aria-label="Select drivers for this trip"></div>
+                            <small style="color:var(--text-secondary);">Tap to select one or more drivers. Distance is split equally.</small>
                         </div>
                         <div class="form-group">
                             <label>Distance (km)</label>
