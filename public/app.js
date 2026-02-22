@@ -317,8 +317,11 @@ async function fetchConfig() {
     const tripInput = document.getElementById('trip-consumption');
     if (tripInput) tripInput.value = data.avg_consumption;
 
-    // Set car meter value
-    document.getElementById('config-car-meter').value = data.car_meter || 0;
+    // Set car meter value (config form and header display)
+    const carMeterVal = data.car_meter != null ? parseFloat(data.car_meter) : 0;
+    document.getElementById('config-car-meter').value = carMeterVal;
+    const carMeterEl = document.getElementById('car-meter-display');
+    if (carMeterEl) carMeterEl.textContent = `Odometer: ${carMeterVal.toFixed(1)} km`;
 
     // Set SMTP values
     document.getElementById('config-smtp-host').value = data.smtp_host || '';
@@ -404,20 +407,21 @@ async function handleTestSmtp() {
 }
 
 async function fetchFuel() {
-    const res = await authFetch('/api/fuel');
+    const res = await authFetch('/api/fuel-status');
     if (!res) return;
-    const fuels = await res.json();
+    const data = await res.json();
     const display = document.getElementById('fuel-price-display');
 
-    // Make clickable
     display.style.cursor = 'pointer';
     display.style.textDecoration = 'underline';
     display.onclick = () => window.open('fuel-list.html', '_blank');
 
-    if (fuels.length > 0) {
-        display.textContent = `Last Price: ${fuels[0].price_per_liter} ${APP_CURRENCY}/L`;
+    const balance = data.balance != null ? parseFloat(data.balance) : 0;
+    const rangeKm = data.range_km != null ? parseFloat(data.range_km) : 0;
+    if (balance <= 0) {
+        display.textContent = `Fuel: 0.00 ${APP_CURRENCY} | 0 km range`;
     } else {
-        display.textContent = 'No fuel data yet';
+        display.textContent = `Fuel: ${balance.toFixed(2)} ${APP_CURRENCY} | ~${Math.round(rangeKm)} km range`;
     }
 }
 
@@ -476,6 +480,7 @@ async function handleAddTrip(e) {
     e.target.reset();
     fetchConfig();
     fetchSummary();
+    fetchFuel();
 }
 
 async function handleAddFuel(e) {

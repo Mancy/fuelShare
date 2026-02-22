@@ -31,18 +31,19 @@
 
 <body>
     <div class="app-container">
-        <header>
-            <div class="header-content">
-                <h1>Fuel Meter</h1>
-                <div style="display:flex; gap:10px;">
+        <header class="app-header">
+            <div class="header-top">
+                <h1 class="header-title">Fuel Meter</h1>
+                <div class="header-actions">
                     <button id="btn-reports" class="btn-icon" title="Reports">📊</button>
                     <button id="btn-settings" class="btn-icon" title="Settings">⚙️</button>
                     <button id="btn-logout" class="btn-icon" title="Logout">🚪</button>
                 </div>
             </div>
-            <div class="stats-row">
-                <div id="fuel-price-display" class="stat-pill">Price: Loading...</div>
-                <div id="tolls-balance-display" class="stat-pill">Tolls: Loading...</div>
+            <div class="header-stats">
+                <div id="car-meter-display" class="stat-pill stat-pill-odometer" title="Current odometer reading">Odometer: …</div>
+                <div id="fuel-price-display" class="stat-pill stat-pill-price" title="Last fuel price">Price: …</div>
+                <div id="tolls-balance-display" class="stat-pill stat-pill-tolls" title="Tolls balance">Tolls: …</div>
             </div>
         </header>
 

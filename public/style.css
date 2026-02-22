@@ -25,31 +25,89 @@ body {
     padding: 20px;
 }
 
-header {
+.app-header {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.header-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--card-bg);
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
-.stats-row {
+.header-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+
+.header-actions {
     display: flex;
-    gap: 15px;
+    align-items: center;
+    gap: 6px;
+}
+
+.header-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
 }
 
 .stat-pill {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     background: var(--card-bg);
-    padding: 8px 12px;
-    border-radius: 20px;
-    color: var(--accent-green);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+    white-space: nowrap;
 }
 
-#tolls-balance-display {
+.stat-pill strong,
+.stat-pill .stat-value {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.stat-pill-odometer {
+    color: var(--accent-purple);
+}
+
+.stat-pill-odometer .stat-value {
+    color: var(--accent-purple);
+}
+
+.stat-pill-price {
+    color: var(--accent-green);
+}
+
+.stat-pill-price .stat-value {
+    color: var(--accent-green);
+}
+
+.stat-pill-tolls {
     color: var(--accent-blue);
+}
+
+.stat-pill-tolls .stat-value {
+    color: var(--accent-blue);
+}
+
+/* Legacy alias for stats row (if used elsewhere) */
+.stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .grid-container {
@@ -258,12 +316,6 @@ button:hover {
 
 .hidden {
     display: none !important;
-}
-
-.header-content {
-    display: flex;
-    align-items: center;
-    gap: 15px;
 }
 
 .btn-icon {

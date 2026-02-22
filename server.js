@@ -514,6 +514,22 @@ app.get('/api/fuel', (req, res) => {
     res.json(result);
 });
 
+app.get('/api/fuel-status', (req, res) => {
+    const totalPaid = db.prepare('SELECT COALESCE(SUM(amount_paid), 0) as total FROM fuel_entries').get().total;
+    const totalConsumed = db.prepare('SELECT COALESCE(SUM(calculated_cost), 0) as total FROM trips').get().total;
+    const balance = totalPaid - totalConsumed;
+    const lastPrice = getLastFuelPrice();
+    const avgConsumption = parseFloat(getConfig('avg_consumption', '10'));
+
+    let rangeKm = 0;
+    if (lastPrice > 0 && avgConsumption > 0) {
+        const remainingLiters = balance / lastPrice;
+        rangeKm = (remainingLiters / avgConsumption) * 100;
+    }
+
+    res.json({ balance, last_price: lastPrice, range_km: Math.max(rangeKm, 0) });
+});
+
 app.post('/api/fuel', (req, res) => {
     const { driver_id, amount_paid, price_per_liter, liters, date } = req.body;
     if (!driver_id || !amount_paid || !price_per_liter || !liters) {
